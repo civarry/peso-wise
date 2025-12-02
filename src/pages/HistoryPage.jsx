@@ -162,78 +162,63 @@ export default function HistoryPage() {
                 >
                   {/* Header with date and method badge */}
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-1">
                       <Calendar className="w-4 h-4 text-gray-400" />
                       <span className="text-sm text-gray-400">
                         {formatDate(transfer.created_at)}
                       </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className={`text-xs pill ${
-                        transfer.conversion_method === 'direct'
-                          ? 'bg-blue-500/20 text-blue-300'
-                          : transfer.conversion_method === 'via_usd'
-                          ? 'bg-purple-500/20 text-purple-300'
-                          : 'bg-gray-500/20 text-gray-300'
-                      }`}>
+                      <span className="text-xs px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 font-medium">
                         {transfer.conversion_method || 'Unknown'}
                       </span>
-                      <button
-                        onClick={() => deleteTransfer(transfer.id)}
-                        disabled={deleting === transfer.id}
-                        className="p-1.5 hover:bg-red-500/20 rounded-lg transition-colors disabled:opacity-50"
-                        title="Delete transfer"
-                      >
-                        {deleting === transfer.id ? (
-                          <div className="w-4 h-4 border-2 border-red-400 border-t-transparent rounded-full animate-spin"></div>
-                        ) : (
-                          <Trash2 className="w-4 h-4 text-red-400" />
-                        )}
-                      </button>
                     </div>
+                    <button
+                      onClick={() => deleteTransfer(transfer.id)}
+                      disabled={deleting === transfer.id}
+                      className="p-1.5 hover:bg-red-500/20 rounded-lg transition-colors disabled:opacity-50"
+                      title="Delete transfer"
+                    >
+                      {deleting === transfer.id ? (
+                        <div className="w-4 h-4 border-2 border-red-400 border-t-transparent rounded-full animate-spin"></div>
+                      ) : (
+                        <Trash2 className="w-4 h-4 text-red-400" />
+                      )}
+                    </button>
                   </div>
 
                   {/* Amount section */}
-                  <div className="flex items-baseline justify-between mb-3">
-                    <div>
-                      <p className="text-sm text-gray-400 mb-1">Converted</p>
-                      <div className="flex items-center gap-2">
-                        <p className="font-bold mono text-lg text-gray-300">
-                          {formatCurrency(transfer.amount_twd, 'TWD', 0)}
-                        </p>
-                        <ArrowRight className="w-4 h-4 text-gray-500" />
-                        <p className="font-bold mono text-2xl gradient-text">
-                          {formatCurrency(transfer.amount_php, 'PHP', 2)}
-                        </p>
-                      </div>
+                  <div className="mb-3">
+                    <p className="text-sm text-gray-400 mb-2">Converted</p>
+                    <div className="flex items-center gap-2 mb-2">
+                      <p className="font-bold mono text-lg text-gray-300">
+                        {formatCurrency(transfer.amount_twd, 'TWD', 0)}
+                      </p>
+                      <ArrowRight className="w-4 h-4 text-gray-500" />
+                      <p className="font-bold mono text-xl md:text-2xl gradient-text">
+                        {formatCurrency(transfer.amount_php, 'PHP', 2)}
+                      </p>
                     </div>
-                    {transfer.savings_php > 0 && (
-                      <div className="text-right">
-                        <p className="text-xs text-gray-400 mb-1">Saved</p>
-                        <p className="text-lg text-green-400 font-semibold">
-                          +{formatCurrency(transfer.savings_php, 'PHP', 2)}
-                        </p>
+                    {transfer.savings_php === 0 ? (
+                      <div className="flex items-center gap-2 text-sm">
+                        <span className="px-2 py-0.5 rounded bg-green-500/20 text-green-300 text-xs font-semibold">
+                          Best Deal
+                        </span>
                       </div>
-                    )}
+                    ) : transfer.savings_php > 0 ? (
+                      <div className="flex items-center gap-2 text-sm">
+                        <span className="text-gray-400">vs Best:</span>
+                        <span className="text-red-400 font-semibold">
+                          -{formatCurrency(transfer.savings_php, 'PHP', 2)}
+                        </span>
+                      </div>
+                    ) : null}
                   </div>
 
                   {/* Details section */}
-                  <div className="grid grid-cols-2 gap-3 text-xs">
-                    <div>
-                      <span className="text-gray-500">Rate:</span>
-                      <span className="ml-1 text-gray-300 font-mono">
-                        {transfer.rate_used?.toFixed(4)}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-gray-500">Savings:</span>
-                      <span className="ml-1 text-green-400 font-medium">
-                        {transfer.savings_php > 0
-                          ? `+${formatCurrency(transfer.savings_php, 'PHP', 2)}`
-                          : formatCurrency(0, 'PHP', 2)
-                        }
-                      </span>
-                    </div>
+                  <div className="text-xs">
+                    <span className="text-gray-500">Exchange Rate:</span>
+                    <span className="ml-2 text-gray-300 font-mono">
+                      {transfer.rate_used?.toFixed(4)}
+                    </span>
                   </div>
                 </div>
               ))}

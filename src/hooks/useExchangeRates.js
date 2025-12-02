@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { fetchExchangeRates } from '../services/exchangeRateAPI';
+import { fetchRealExchangeRates } from '../services/realExchangeRates';
 import { REFRESH_INTERVAL } from '../utils/constants';
 
 export const useExchangeRates = () => {
@@ -22,8 +22,13 @@ export const useExchangeRates = () => {
     try {
       setLoading(true);
       setError(null);
-      const fetchedRates = await fetchExchangeRates();
-      setRates(fetchedRates);
+      const fetchedRates = await fetchRealExchangeRates();
+      setRates({
+        twdToPhp: fetchedRates.twdToPhp,
+        twdToUsd: fetchedRates.twdToUsd,
+        usdToPhp: fetchedRates.usdToPhp,
+        timestamp: new Date(fetchedRates.lastUpdated).getTime(),
+      });
 
       // Simulate historical data (in production, fetch from API or database)
       setHistoricalData({

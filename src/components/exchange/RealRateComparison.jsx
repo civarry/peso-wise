@@ -48,35 +48,29 @@ export default function RealRateComparison({ amount }) {
 
     setSaving(true);
     try {
-      // Calculate savings: compare with average provider (excluding Bank Wire)
-      // This gives a more realistic savings comparison
-      const comparableProviders = providers.filter(p =>
-        p.name !== 'Bank Wire Transfer'
-      );
+      // Calculate savings: compare with BEST provider (most transparent)
+      // Best provider will have ₱0 savings, others show how much worse they are
+      const bestAmount = Math.max(...providers.map(p => p.estimatedAmount));
+      const savings = bestAmount - estimatedAmount;
 
-      const averageAmount = comparableProviders.reduce((sum, p) =>
-        sum + p.estimatedAmount, 0
-      ) / comparableProviders.length;
-
-      const savings = estimatedAmount - averageAmount;
+      // Calculate effective rate (includes fees and margins)
+      const effectiveRate = estimatedAmount / amount;
 
       const { error } = await supabase.from('transfer_history').insert({
         user_id: user.id,
         amount_twd: amount,
         amount_php: estimatedAmount,
-        rate_used: rates.twdToPhp,
+        rate_used: effectiveRate,
         conversion_method: providerName,
-        savings_php: savings, // Can be positive or negative
+        savings_php: savings,
       });
 
       if (error) throw error;
 
-      if (savings > 0) {
-        toast.success(`Transfer saved! You save ₱${savings.toFixed(2)} vs average`);
-      } else if (savings < 0) {
-        toast.success(`Transfer saved! (₱${Math.abs(savings).toFixed(2)} above average)`);
+      if (savings === 0) {
+        toast.success('Transfer saved! This is the BEST deal available');
       } else {
-        toast.success('Transfer reference saved!');
+        toast.success(`Transfer saved! (₱${savings.toFixed(2)} less than best option)`);
       }
     } catch (error) {
       console.error('Error saving transfer:', error);

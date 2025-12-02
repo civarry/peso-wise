@@ -138,8 +138,7 @@ function generateProviderRates(marketRate) {
       ...provider,
       exchangeRate: adjustedRate,
       marketRate: marketRate,
-      // Add real-time variation (±0.1%)
-      liveRate: adjustedRate * (1 + (Math.random() * 0.002 - 0.001)),
+      liveRate: adjustedRate,
     };
   });
 }

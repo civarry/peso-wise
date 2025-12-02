@@ -60,10 +60,28 @@ export async function fetchRealExchangeRates() {
 }
 
 /**
- * ExchangeRate-API.com (Free, reliable)
+ * ExchangeRate-API.com (v6 with API key for better accuracy, fallback to v4 free)
  */
 async function fetchFromExchangeRateAPI() {
+  const API_KEY = import.meta.env.VITE_EXCHANGERATE_API_KEY;
+
   try {
+    // Use v6 API if key is available (more accurate, up-to-date)
+    if (API_KEY && API_KEY !== 'your_exchangerate_api_key_here') {
+      const response = await fetch(`https://v6.exchangerate-api.com/v6/${API_KEY}/latest/TWD`);
+      const data = await response.json();
+
+      if (data.result === 'success') {
+        return {
+          twdToPhp: data.conversion_rates.PHP,
+          twdToUsd: data.conversion_rates.USD,
+          usdToPhp: data.conversion_rates.PHP / data.conversion_rates.USD,
+          source: 'ExchangeRate-API v6',
+        };
+      }
+    }
+
+    // Fallback to free v4 API
     const response = await fetch('https://api.exchangerate-api.com/v4/latest/TWD');
     const data = await response.json();
 
@@ -71,7 +89,7 @@ async function fetchFromExchangeRateAPI() {
       twdToPhp: data.rates.PHP,
       twdToUsd: data.rates.USD,
       usdToPhp: data.rates.PHP / data.rates.USD,
-      source: 'ExchangeRate-API',
+      source: 'ExchangeRate-API v4',
     };
   } catch (error) {
     console.error('ExchangeRate-API error:', error);
