@@ -88,6 +88,45 @@ export const useChat = (apiKey) => {
       }
     }
 
+    // Fetch user's rate alerts
+    let alertContext = '';
+    if (user) {
+      try {
+        const { data: alerts } = await supabase
+          .from('rate_alerts')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false });
+
+        if (alerts && alerts.length > 0) {
+          const activeAlerts = alerts.filter(a => a.is_active);
+          const triggeredAlerts = alerts.filter(a => a.is_triggered);
+
+          // Check which alerts are close to triggering
+          const closeAlerts = activeAlerts.filter(alert => {
+            if (!rates.twdToPhp) return false;
+            const diff = Math.abs(rates.twdToPhp - alert.target_rate);
+            const percentDiff = (diff / alert.target_rate) * 100;
+            return percentDiff < 2; // Within 2% of target
+          });
+
+          const alertsList = activeAlerts.map(a => {
+            const distance = rates.twdToPhp ? ((rates.twdToPhp - a.target_rate) / a.target_rate * 100).toFixed(2) : 'N/A';
+            const status = closeAlerts.includes(a) ? '🔔 CLOSE!' : a.is_triggered ? '✅ Triggered' : '';
+            return `  • ${a.condition === 'above' ? '📈' : '📉'} ${a.target_rate.toFixed(4)} PHP ${status} (${distance}% away)`;
+          }).join('\n');
+
+          alertContext = `\nUSER'S RATE ALERTS:
+- Active alerts: ${activeAlerts.length}
+- Triggered alerts: ${triggeredAlerts.length}
+- Alerts close to triggering: ${closeAlerts.length}
+${activeAlerts.length > 0 ? `- Alert details:\n${alertsList}` : ''}`;
+        }
+      } catch (error) {
+        console.error('Error fetching rate alerts:', error);
+      }
+    }
+
     // Get provider comparisons
     let providerContext = '';
     if (rates.twdToPhp) {
@@ -130,7 +169,7 @@ ${providerList}`;
 CURRENT MARKET DATA:
 - TWD to PHP rate: ${rates.twdToPhp?.toFixed(4) || 'N/A'}
 - Data sources: ${rates.sources?.join(', ') || 'Live APIs'}
-- Last updated: ${rates.lastUpdated ? new Date(rates.lastUpdated).toLocaleTimeString() : 'N/A'}${trendAnalysis}${providerContext}${userContext}
+- Last updated: ${rates.lastUpdated ? new Date(rates.lastUpdated).toLocaleTimeString() : 'N/A'}${trendAnalysis}${providerContext}${userContext}${alertContext}
 
 INSTRUCTIONS:
 - Talk naturally and conversationally, like texting a friend who's good with money
@@ -140,7 +179,9 @@ INSTRUCTIONS:
 - When greeting, be brief: "Hey! 👋 How can I help?"
 - Give direct answers without asking if they want more details
 - Use the trend data to predict if rates will improve or if now is a good time
-- Give specific advice based on historical patterns`;
+- Give specific advice based on historical patterns
+- IMPORTANT: Reference the user's alerts when relevant! Let them know if alerts are close to triggering, already triggered, or if current rates suggest they should update their alerts
+- Be proactive about alerts - if a rate is near their target, mention it even if they don't ask`;
   };
 
   const sendMessage = async (userMessage) => {

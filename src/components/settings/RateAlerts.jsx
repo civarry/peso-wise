@@ -16,6 +16,28 @@ export default function RateAlerts() {
   useEffect(() => {
     if (user) {
       loadAlerts();
+
+      // Subscribe to realtime updates for alerts
+      const subscription = supabase
+        .channel('rate_alerts_changes')
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'rate_alerts',
+            filter: `user_id=eq.${user.id}`,
+          },
+          (payload) => {
+            console.log('Alert updated:', payload);
+            loadAlerts(); // Reload alerts when any change occurs
+          }
+        )
+        .subscribe();
+
+      return () => {
+        subscription.unsubscribe();
+      };
     }
   }, [user]);
 
